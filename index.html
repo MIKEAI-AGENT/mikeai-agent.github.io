@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Extinct and Endangered Animals</title>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@400;600;800&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+tailwind.config={theme:{extend:{fontFamily:{heading:['"Baloo 2"','cursive'],body:['"Nunito"','sans-serif']}}}}
+</script>
+<style>
+:root{--ext:#E8734A;--endg:#2E9AC4;--land:#A8D48C;--land2:#BDE09E;--ocean:#B8DCF0;--dark:#2D3436}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#EDF6F9;font-family:'Nunito',sans-serif;color:#2D3436;overflow-x:hidden}
+
+.map-wrap{position:relative;width:100%;max-width:1100px;margin:0 auto;aspect-ratio:2/1;border-radius:20px;overflow:hidden;box-shadow:0 8px 30px rgba(0,0,0,.1)}
+.map-wrap svg{display:block;width:100%;height:100%}
+.marker{position:absolute;transform:translate(-50%,-50%);cursor:pointer;z-index:5;text-align:center;transition:transform .25s}
+.marker:hover{transform:translate(-50%,-50%) scale(1.25);z-index:10}
+.marker:active{transform:translate(-50%,-50%) scale(.95)}
+.marker-dot{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:22px;margin:0 auto;box-shadow:0 3px 12px rgba(0,0,0,.25);border:3px solid #fff;transition:box-shadow .2s}
+.marker:hover .marker-dot{box-shadow:0 5px 18px rgba(0,0,0,.35)}
+.marker-dot.ext{background:var(--ext)}
+.marker-dot.endg{background:var(--endg)}
+.marker-label{margin-top:3px;font-family:'Baloo 2',cursive;font-size:11px;font-weight:700;line-height:1.15;color:#2D3436;background:rgba(255,255,255,.9);padding:2px 7px;border-radius:7px;white-space:nowrap;display:inline-block;box-shadow:0 1px 4px rgba(0,0,0,.1)}
+
+.detail-page{position:fixed;inset:0;z-index:50;background:#EDF6F9;display:flex;flex-direction:column;transition:opacity .3s,transform .35s}
+.detail-page.hide{opacity:0;pointer-events:none;transform:translateY(30px)}
+.detail-main{flex:1;display:grid;grid-template-columns:46% 54%;min-height:0;overflow:hidden}
+
+.detail-left{position:relative;overflow:hidden;background:#1a1a1a}
+.detail-left video{width:100%;height:100%;object-fit:cover;display:block}
+
+/* 视频控制 - 按钮在底部，始终可点击 */
+.video-ctrl{position:absolute;inset:0;display:flex;align-items:flex-end;justify-content:center;padding-bottom:18px;cursor:pointer;z-index:2;background:rgba(0,0,0,.2);transition:background .25s}
+.video-ctrl:hover{background:rgba(0,0,0,.32)}
+.video-ctrl.is-playing{background:transparent}
+.video-ctrl.is-playing:hover{background:rgba(0,0,0,.15)}
+.ctrl-btn{width:52px;height:52px;border-radius:50%;background:rgba(255,255,255,.9);display:flex;align-items:center;justify-content:center;box-shadow:0 2px 12px rgba(0,0,0,.3);transition:transform .2s}
+.video-ctrl:hover .ctrl-btn{transform:scale(1.1)}
+.ctrl-btn i{font-size:20px;color:#333}
+.ctrl-btn i.fa-play{margin-left:3px}
+.video-err{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:linear-gradient(135deg,#3a3a3a,#2a2a2a);z-index:1}
+
+.detail-right{padding:20px 28px 16px;overflow-y:auto;display:flex;flex-direction:column}
+.detail-header{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.detail-habitat{display:inline-flex;align-items:center;gap:5px;font-size:13px;font-weight:700;color:#fff;padding:4px 11px;border-radius:99px;white-space:nowrap;flex-shrink:0}
+.detail-habitat.ext-bg{background:var(--ext)}
+.detail-habitat.endg-bg{background:var(--endg)}
+.detail-name{font-family:'Baloo 2',cursive;font-size:32px;font-weight:800;line-height:1.1}
+.detail-cn{font-size:18px;color:#999;font-weight:600;margin-left:2px}
+
+.sentences-col{display:flex;flex-direction:column;gap:8px;flex:1}
+.s-card{display:flex;align-items:center;gap:12px;padding:8px 12px;border-radius:12px;background:#fff;border:2px solid #eee;transition:border-color .3s,background .3s}
+.s-card.active-s{border-color:#4CAF50;background:#f0faf0}
+.s-badge{flex-shrink:0;width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;color:#fff;font-weight:800;letter-spacing:.3px}
+.s-text{font-family:'Nunito',sans-serif;font-size:22px;font-weight:700;line-height:1.3}
+.s-can .s-badge{background:#4CAF50}
+.s-have .s-badge{background:#FF9800}
+.s-are .s-badge{background:#9C27B0}
+
+.reading-count{font-size:13px;font-weight:700;color:var(--ext);margin-top:4px;min-height:20px}
+
+.bottom-bar{flex-shrink:0;display:flex;align-items:center;gap:10px;padding:10px 16px;background:#fff;border-top:2px solid #eee;box-shadow:0 -4px 20px rgba(0,0,0,.06)}
+.bottom-bar .btn{display:flex;align-items:center;justify-content:center;gap:7px;padding:12px 16px;border:none;border-radius:14px;font-family:'Nunito',sans-serif;font-size:15px;font-weight:700;color:#fff;cursor:pointer;transition:all .15s;white-space:nowrap}
+.bottom-bar .btn:hover{filter:brightness(1.1)}
+.bottom-bar .btn:active{transform:scale(.96)}
+.btn-back{background:#2D3436}
+.btn-listen{background:var(--ext)}
+.btn-full{background:#555}
+@keyframes pulse-ring{0%{box-shadow:0 0 0 0 rgba(232,115,74,.5)}70%{box-shadow:0 0 0 12px rgba(232,115,74,0)}100%{box-shadow:0 0 0 0 rgba(232,115,74,0)}}
+.speaking-pulse{animation:pulse-ring 1.2s infinite}
+.voice-sel{flex:1;min-width:0}
+.voice-sel label{font-size:11px;font-weight:700;color:#999;display:block;margin-bottom:2px}
+.voice-sel select{width:100%;padding:9px 10px;border:2px solid #ddd;border-radius:10px;font-size:12px;font-weight:600;color:#333;background:#f9f9f9;cursor:pointer;outline:none}
+.voice-sel select:focus{border-color:var(--ext)}
+
+@media(max-width:750px){
+.detail-main{grid-template-columns:1fr;grid-template-rows:30vh 1fr}
+.detail-header{gap:6px}
+.detail-name{font-size:24px}
+.detail-cn{font-size:15px}
+.s-text{font-size:18px}
+.s-badge{width:30px;height:30px;font-size:9px}
+.detail-right{padding:14px 16px 10px}
+.bottom-bar{flex-wrap:wrap;gap:8px;padding:8px 12px}
+.bottom-bar .btn{padding:10px 13px;font-size:13px}
+.voice-sel{order:10;width:100%}
+.ctrl-btn{width:44px;height:44px}
+.ctrl-btn i{font-size:17px}
+.marker-dot{width:36px;height:36px;font-size:18px;border-width:2px}
+.marker-label{font-size:9px;padding:1px 5px}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+</style>
+</head>
+<body>
+
+<div id="mapPage">
+<header class="text-center pt-6 pb-3 px-4">
+<h1 class="font-heading text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-extrabold text-dark leading-tight">Extinct and Endangered Animals</h1>
+<p class="font-heading text-base md:text-lg text-dark/50 mt-1">灭绝与濒危动物</p>
+<div class="flex items-center justify-center gap-6 mt-3 text-sm font-bold text-dark/70">
+<span class="flex items-center gap-1.5"><span style="width:14px;height:14px;border-radius:50%;background:var(--ext);display:inline-block;border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.15)"></span>Extinct 灭绝</span>
+<span class="flex items-center gap-1.5"><span style="width:14px;height:14px;border-radius:50%;background:var(--endg);display:inline-block;border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.15)"></span>Endangered 濒危</span>
+</div>
+</header>
+<main class="px-3 md:px-6 pb-8">
+<div class="map-wrap" id="mapWrap">
+<svg viewBox="0 0 1000 500" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet">
+<rect width="1000" height="500" fill="#B8DCF0"/>
+<g stroke="#a3d0e6" stroke-width=".3" opacity=".5"><line x1="0" y1="83" x2="1000" y2="83"/><line x1="0" y1="167" x2="1000" y2="167"/><line x1="0" y1="250" x2="1000" y2="250"/><line x1="0" y1="333" x2="1000" y2="333"/><line x1="167" y1="0" x2="167" y2="500"/><line x1="333" y1="0" x2="333" y2="500"/><line x1="500" y1="0" x2="500" y2="500"/><line x1="667" y1="0" x2="667" y2="500"/><line x1="833" y1="0" x2="833" y2="500"/></g>
+<path d="M55,90 L65,70 L80,55 L100,42 L125,35 L150,30 L175,28 L200,30 L220,38 L238,50 L248,65 L252,80 L255,98 L260,115 L265,130 L268,148 L262,162 L255,172 L248,180 L238,188 L225,195 L210,200 L195,204 L178,202 L162,196 L148,188 L135,178 L122,165 L112,150 L102,135 L94,118 L86,102 L78,92Z" fill="#A8D48C" stroke="#8FC47A" stroke-width="1"/>
+<path d="M162,204 L175,202 L190,206 L200,215 L205,228 L200,238 L190,242 L178,240 L168,232 L162,220Z" fill="#A8D48C" stroke="#8FC47A" stroke-width="1"/>
+<path d="M260,12 L278,6 L298,10 L310,22 L312,40 L305,55 L290,60 L272,56 L262,42 L258,26Z" fill="#BDE09E" stroke="#8FC47A" stroke-width="1"/>
+<path d="M192,238 L210,232 L230,235 L248,245 L262,260 L272,280 L280,305 L284,330 L282,358 L275,382 L265,402 L252,415 L238,422 L225,418 L215,405 L205,385 L198,360 L192,332 L188,300 L186,268 L188,252Z" fill="#A8D48C" stroke="#8FC47A" stroke-width="1"/>
+<path d="M438,48 L450,40 L465,36 L482,34 L500,35 L518,36 L535,40 L548,48 L555,58 L558,72 L555,85 L558,96 L562,108 L558,120 L548,130 L535,138 L520,144 L505,148 L490,150 L475,148 L462,142 L452,132 L444,120 L438,105 L435,88 L436,72 L436,58Z" fill="#A8D48C" stroke="#8FC47A" stroke-width="1"/>
+<path d="M432,58 L438,48 L444,52 L443,65 L437,68 L432,62Z" fill="#BDE09E" stroke="#8FC47A" stroke-width="1"/>
+<path d="M478,10 L488,8 L498,12 L505,22 L508,35 L505,48 L498,55 L490,50 L485,38 L480,25Z" fill="#BDE09E" stroke="#8FC47A" stroke-width="1"/>
+<ellipse cx="418" cy="28" rx="12" ry="8" fill="#BDE09E" stroke="#8FC47A" stroke-width="1"/>
+<path d="M448,158 L468,152 L492,150 L518,152 L540,158 L558,168 L572,182 L582,200 L590,222 L594,248 L595,275 L592,305 L585,332 L575,355 L560,375 L542,390 L522,398 L502,400 L482,396 L465,385 L452,368 L442,345 L435,318 L430,288 L428,258 L430,228 L434,200 L440,178Z" fill="#A8D48C" stroke="#8FC47A" stroke-width="1"/>
+<path d="M595,342 L602,332 L608,340 L607,362 L600,370 L593,360Z" fill="#BDE09E" stroke="#8FC47A" stroke-width="1"/>
+<path d="M558,38 L580,28 L610,22 L645,18 L685,16 L725,18 L760,24 L795,32 L825,42 L848,55 L862,70 L870,88 L874,108 L872,128 L866,148 L855,165 L842,180 L828,192 L812,202 L795,212 L775,220 L752,226 L728,230 L705,232 L682,230 L660,225 L640,218 L622,208 L605,195 L590,180 L578,165 L568,148 L560,130 L556,110 L554,90 L554,70 L555,52Z" fill="#A8D48C" stroke="#8FC47A" stroke-width="1"/>
+<path d="M690,178 L710,172 L728,180 L735,198 L728,222 L715,240 L698,245 L685,238 L678,218 L680,198Z" fill="#BDE09E" stroke="#8FC47A" stroke-width="1"/>
+<path d="M758,208 L772,215 L780,232 L778,250 L770,262 L758,258 L752,242 L750,225Z" fill="#BDE09E" stroke="#8FC47A" stroke-width="1"/>
+<path d="M872,68 L880,58 L888,62 L892,78 L890,95 L884,108 L876,102 L872,88Z" fill="#BDE09E" stroke="#8FC47A" stroke-width="1"/>
+<ellipse cx="838" cy="175" rx="5" ry="10" fill="#BDE09E" stroke="#8FC47A" stroke-width="1"/>
+<path d="M775,265 L795,258 L815,262 L832,270 L842,282 L835,295 L818,300 L798,298 L782,290 L774,278Z" fill="#BDE09E" stroke="#8FC47A" stroke-width="1"/>
+<path d="M822,210 L828,200 L834,208 L832,225 L826,232 L820,222Z" fill="#BDE09E" stroke="#8FC47A" stroke-width="1"/>
+<path d="M798,318 L828,308 L860,310 L888,318 L905,335 L912,358 L910,382 L900,400 L882,412 L860,420 L835,422 L812,418 L795,408 L785,390 L780,368 L780,345Z" fill="#A8D48C" stroke="#8FC47A" stroke-width="1"/>
+<path d="M928,385 L935,375 L940,385 L938,402 L932,410 L926,400Z" fill="#BDE09E" stroke="#8FC47A" stroke-width="1"/>
+<ellipse cx="718" cy="255" rx="6" ry="8" fill="#BDE09E" stroke="#8FC47A" stroke-width="1"/>
+<g font-family="Arial,Helvetica,sans-serif" font-weight="700" text-anchor="middle" fill="#5a8a45" opacity=".6">
+<text x="165" y="128" font-size="13">NORTH AMERICA</text>
+<text x="235" y="335" font-size="11">SOUTH AMERICA</text>
+<text x="498" y="100" font-size="11">EUROPE</text>
+<text x="520" y="285" font-size="13">AFRICA</text>
+<text x="720" y="125" font-size="15">ASIA</text>
+<text x="850" y="372" font-size="11">AUSTRALIA</text>
+</g>
+</svg>
+<div id="markers"></div>
+</div>
+<p class="text-center text-xs text-dark/40 mt-3 font-semibold">Click the animals on the map! 点击地图上的动物!</p>
+</main>
+</div>
+
+<div class="detail-page hide" id="detailPage">
+<div class="detail-main">
+<div class="detail-left">
+<video id="dVideo" playsinline preload="metadata"></video>
+<div class="video-ctrl" id="videoCtrl">
+<div class="ctrl-btn" id="ctrlBtn"><i class="fa-solid fa-play"></i></div>
+</div>
+<div class="video-err" id="videoErr" style="display:none"></div>
+</div>
+<div class="detail-right">
+<div class="detail-header">
+<div id="dHabitat" class="detail-habitat"><i class="fa-solid fa-location-dot"></i> <span></span></div>
+<div id="dName" class="detail-name"></div>
+<div id="dCn" class="detail-cn"></div>
+</div>
+<div id="dSentences" class="sentences-col"></div>
+<div id="readCount" class="reading-count"></div>
+</div>
+</div>
+<div class="bottom-bar">
+<div class="voice-sel">
+<label><i class="fa-solid fa-microphone"></i> Voice</label>
+<select id="voicePicker"><option>Loading...</option></select>
+</div>
+<button id="btnListen" class="btn btn-listen" onclick="listenName()"><i class="fa-solid fa-volume-high"></i><span>Listen</span></button>
+<button id="btnFull" class="btn btn-full" onclick="listenFull()"><i class="fa-solid fa-book-open"></i><span>Listen All</span></button>
+<button class="btn btn-back" onclick="goBack()"><i class="fa-solid fa-arrow-left"></i><span>Back</span></button>
+</div>
+</div>
+
+<script>
+const ANIMALS=[
+{name:'Quagga',cn:'斑驴',type:'extinct',emoji:'🦓',video:'Quagga.mp4',pos:{x:49,y:76},habitat:'South Africa 南非',
+sentences:[
+{type:'can',text:'Quaggas can run fast.'},{type:'can',text:'Quaggas can eat grass.'},{type:'can',text:'Quaggas can kick hard.'},
+{type:'have',text:'Quaggas have stripes on the front.'},{type:'have',text:'Quaggas have a horse-like body.'},{type:'have',text:'Quaggas have brown and white fur.'},
+{type:'are',text:'Quaggas are herbivores.'},{type:'are',text:'Quaggas are mammals.'},{type:'are',text:'Quaggas are like zebras.'}]},
+{name:'Dinosaur',cn:'恐龙',type:'extinct',emoji:'🦕',video:'Dinosaur.mp4',pos:{x:18,y:16},habitat:'North America 北美',
+sentences:[
+{type:'can',text:'Dinosaurs can roar loudly.'},{type:'can',text:'Dinosaurs can walk on four legs.'},{type:'can',text:'Dinosaurs can run fast.'},
+{type:'have',text:'Dinosaurs have sharp teeth.'},{type:'have',text:'Dinosaurs have long tails.'},{type:'have',text:'Dinosaurs have scaly skin.'},
+{type:'are',text:'Dinosaurs are reptiles.'},{type:'are',text:'Dinosaurs are very big.'},{type:'are',text:'Dinosaurs are extinct animals.'}]},
+{name:'Dodo',cn:'渡渡鸟',type:'extinct',emoji:'🐦',video:'Dodo.mp4',pos:{x:60,y:58},habitat:'Mauritius 毛里求斯',
+sentences:[
+{type:'can',text:'Dodos can not fly.'},{type:'can',text:'Dodos can walk slowly.'},{type:'can',text:'Dodos can eat fruit.'},
+{type:'have',text:'Dodos have big beaks.'},{type:'have',text:'Dodos have gray feathers.'},{type:'have',text:'Dodos have short wings.'},
+{type:'are',text:'Dodos are birds.'},{type:'are',text:'Dodos are friendly.'},{type:'are',text:'Dodos are extinct animals.'}]},
+{name:'Mammoth',cn:'猛犸象',type:'extinct',emoji:'🦣',video:'Mammoth.mp4',pos:{x:76,y:10},habitat:'Siberia 西伯利亚',
+sentences:[
+{type:'can',text:'Mammoths can walk in snow.'},{type:'can',text:'Mammoths can push snow with tusks.'},{type:'can',text:'Mammoths can swim across rivers.'},
+{type:'have',text:'Mammoths have long hair.'},{type:'have',text:'Mammoths have big tusks.'},{type:'have',text:'Mammoths have thick fur.'},
+{type:'are',text:'Mammoths are hairy elephants.'},{type:'are',text:'Mammoths are very big.'},{type:'are',text:'Mammoths are ice age animals.'}]},
+{name:'Saber-tooth cat',cn:'剑齿虎',type:'extinct',emoji:'🐱',video:'Saber_tooth_cat.mp4',pos:{x:11,y:30},habitat:'North America 北美',
+sentences:[
+{type:'can',text:'Saber-tooth cats can hunt well.'},{type:'can',text:'Saber-tooth cats can jump high.'},{type:'can',text:'Saber-tooth cats can bite very hard.'},
+{type:'have',text:'Saber-tooth cats have long teeth.'},{type:'have',text:'Saber-tooth cats have strong legs.'},{type:'have',text:'Saber-tooth cats have short tails.'},
+{type:'are',text:'Saber-tooth cats are meat eaters.'},{type:'are',text:'Saber-tooth cats are big cats.'},{type:'are',text:'Saber-tooth cats are extinct animals.'}]},
+{name:'Tasmanian Tiger',cn:'袋狼',type:'extinct',emoji:'🐕',video:'Tasmanian_Tiger.mp4',pos:{x:89,y:78},habitat:'Tasmania 塔斯马尼亚',
+sentences:[
+{type:'can',text:'Tasmanian tigers can open jaws wide.'},{type:'can',text:'Tasmanian tigers can hunt at night.'},{type:'can',text:'Tasmanian tigers can hunt alone.'},
+{type:'have',text:'Tasmanian tigers have stripes on the back.'},{type:'have',text:'Tasmanian tigers have a pouch.'},{type:'have',text:'Tasmanian tigers have dog-like bodies.'},
+{type:'are',text:'Tasmanian tigers are marsupials.'},{type:'are',text:'Tasmanian tigers are quiet animals.'},{type:'are',text:'Tasmanian tigers are extinct animals.'}]},
+{name:'Blue Whale',cn:'蓝鲸',type:'endangered',emoji:'🐋',video:'Blue_Whale.mp4',pos:{x:35,y:85},habitat:'Ocean 海洋',
+sentences:[
+{type:'can',text:'Blue whales can swim far.'},{type:'can',text:'Blue whales can sing loud songs.'},{type:'can',text:'Blue whales can dive deep.'},
+{type:'have',text:'Blue whales have big mouths.'},{type:'have',text:'Blue whales have blue-gray skin.'},{type:'have',text:'Blue whales have baleen plates.'},
+{type:'are',text:'Blue whales are the biggest animals.'},{type:'are',text:'Blue whales are mammals.'},{type:'are',text:'Blue whales are endangered animals.'}]},
+{name:'Orangutan',cn:'红毛猩猩',type:'endangered',emoji:'🐒',video:'Orangutan.mp4',pos:{x:79,y:52},habitat:'Borneo 婆罗洲',
+sentences:[
+{type:'can',text:'Orangutans can climb tall trees.'},{type:'can',text:'Orangutans can use tools.'},{type:'can',text:'Orangutans can build nests.'},
+{type:'have',text:'Orangutans have long arms.'},{type:'have',text:'Orangutans have red hair.'},{type:'have',text:'Orangutans have big cheeks.'},
+{type:'are',text:'Orangutans are very smart.'},{type:'are',text:'Orangutans are apes.'},{type:'are',text:'Orangutans are endangered animals.'}]},
+{name:'Mountain Gorilla',cn:'山地大猩猩',type:'endangered',emoji:'🦍',video:'Mountain_Gorilla.mp4',pos:{x:51,y:46},habitat:'Central Africa 中非',
+sentences:[
+{type:'can',text:'Mountain gorillas can beat their chests.'},{type:'can',text:'Mountain gorillas can walk on four legs.'},{type:'can',text:'Mountain gorillas can eat lots of leaves.'},
+{type:'have',text:'Mountain gorillas have black fur.'},{type:'have',text:'Mountain gorillas have big hands.'},{type:'have',text:'Mountain gorillas have silver backs.'},
+{type:'are',text:'Mountain gorillas are very strong.'},{type:'are',text:'Mountain gorillas are gentle.'},{type:'are',text:'Mountain gorillas are endangered animals.'}]},
+{name:'Green Turtle',cn:'绿海龟',type:'endangered',emoji:'🐢',video:'Green_Turtle.mp4',pos:{x:25,y:38},habitat:'Caribbean Sea 加勒比海',
+sentences:[
+{type:'can',text:'Green turtles can swim in the sea.'},{type:'can',text:'Green turtles can stay underwater long.'},{type:'can',text:'Green turtles can find their way home.'},
+{type:'have',text:'Green turtles have hard shells.'},{type:'have',text:'Green turtles have flippers.'},{type:'have',text:'Green turtles have green fat.'},
+{type:'are',text:'Green turtles are reptiles.'},{type:'are',text:'Green turtles are very old animals.'},{type:'are',text:'Green turtles are endangered animals.'}]},
+{name:'Snow Leopard',cn:'雪豹',type:'endangered',emoji:'🐆',video:'Snow_Leopard.mp4',pos:{x:70,y:28},habitat:'Central Asia 中亚',
+sentences:[
+{type:'can',text:'Snow leopards can jump very far.'},{type:'can',text:'Snow leopards can hide in snow.'},{type:'can',text:'Snow leopards can climb steep cliffs.'},
+{type:'have',text:'Snow leopards have thick fur.'},{type:'have',text:'Snow leopards have long tails.'},{type:'have',text:'Snow leopards have spotted coats.'},
+{type:'are',text:'Snow leopards are good at hiding.'},{type:'are',text:'Snow leopards are shy animals.'},{type:'are',text:'Snow leopards are endangered animals.'}]},
+{name:'Malayan Tiger',cn:'马来亚虎',type:'endangered',emoji:'🐯',video:'Malayan_Tiger.mp4',pos:{x:76,y:44},habitat:'Malaysia 马来西亚',
+sentences:[
+{type:'can',text:'Malayan tigers can swim well.'},{type:'can',text:'Malayan tigers can climb trees.'},{type:'can',text:'Malayan tigers can hunt at night.'},
+{type:'have',text:'Malayan tigers have orange and black stripes.'},{type:'have',text:'Malayan tigers have sharp claws.'},{type:'have',text:'Malayan tigers have long tails.'},
+{type:'are',text:'Malayan tigers are meat eaters.'},{type:'are',text:'Malayan tigers are big cats.'},{type:'are',text:'Malayan tigers are endangered animals.'}]}
+];
+
+// 地图标记
+document.getElementById('markers').innerHTML=ANIMALS.map((a,i)=>{
+const cls=a.type==='extinct'?'ext':'endg';
+let label=a.name;
+if(label.length>14)label=label.replace('Saber-tooth ','S-').replace('Tasmanian ','T-').replace('Mountain ','M-').replace('Malayan ','M-');
+return`<div class="marker" style="left:${a.pos.x}%;top:${a.pos.y}%" data-idx="${i}" tabindex="0" role="button" aria-label="${a.name} ${a.cn}"><div class="marker-dot ${cls}">${a.emoji}</div><div class="marker-label">${label}</div></div>`}).join('');
+document.querySelectorAll('.marker').forEach(m=>{
+const go=()=>openDetail(+m.dataset.idx);
+m.onclick=go;m.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}};
+});
+
+// 详情页
+let curA=null,selectedVoice=null;
+const video=document.getElementById('dVideo');
+const videoCtrl=document.getElementById('videoCtrl');
+const ctrlBtn=document.getElementById('ctrlBtn');
+
+function openDetail(idx){
+curA=ANIMALS[idx];if(!curA)return;
+const err=document.getElementById('videoErr');
+err.style.display='none';video.style.display='';videoCtrl.style.display='flex';
+videoCtrl.classList.remove('is-playing');
+ctrlBtn.innerHTML='<i class="fa-solid fa-play"></i>';
+video.src=curA.video;video.load();
+video.onerror=()=>{video.style.display='none';videoCtrl.style.display='none';err.style.display='flex';err.innerHTML=`<span style="font-size:80px">${curA.emoji}</span><span style="font-size:14px;color:#aaa;margin-top:10px">${curA.video}</span>`};
+const hb=document.getElementById('dHabitat');
+hb.className='detail-habitat '+(curA.type==='extinct'?'ext-bg':'endg-bg');
+hb.querySelector('span').textContent=curA.habitat;
+document.getElementById('dName').textContent=curA.name;
+document.getElementById('dCn').textContent=curA.cn;
+const badge={can:'CAN',have:'HAVE',are:'ARE'};
+document.getElementById('dSentences').innerHTML=curA.sentences.map((s,i)=>`<div class="s-card s-${s.type}" data-si="${i}"><span class="s-badge">${badge[s.type]}</span><span class="s-text">${s.text}</span></div>`).join('');
+document.getElementById('readCount').textContent='';
+document.getElementById('btnListen').style.background=curA.type==='extinct'?'var(--ext)':'var(--endg)';
+document.getElementById('mapPage').style.display='none';
+document.getElementById('detailPage').classList.remove('hide');
+doStop();
+}
+
+function goBack(){
+video.pause();video.removeAttribute('src');video.load();
+document.getElementById('detailPage').classList.add('hide');
+document.getElementById('mapPage').style.display='';
+doStop();curA=null;
+}
+
+// 视频播放/暂停 - 遮罩层始终可点击，不再设pointer-events:none
+videoCtrl.addEventListener('click',()=>{
+if(video.paused||video.ended) video.play().catch(()=>{});
+else video.pause();
+});
+function syncVideoUI(){
+if(video.paused||video.ended){videoCtrl.classList.remove('is-playing');ctrlBtn.innerHTML='<i class="fa-solid fa-play"></i>';}
+else{videoCtrl.classList.add('is-playing');ctrlBtn.innerHTML='<i class="fa-solid fa-pause"></i>';}
+}
+video.addEventListener('play',syncVideoUI);
+video.addEventListener('pause',syncVideoUI);
+video.addEventListener('ended',syncVideoUI);
+
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&curA)goBack()});
+
+// 语音引擎
+let speaking=false,fullPlayTimer=null;
+setInterval(()=>{if(speechSynthesis.speaking){speechSynthesis.pause();speechSynthesis.resume()}},10000);
+
+function loadVoices(){
+const voices=speechSynthesis.getVoices();
+const enVoices=voices.filter(v=>v.lang.startsWith('en'));
+const picker=document.getElementById('voicePicker');
+if(!enVoices.length){picker.innerHTML='<option>No English voice</option>';return;}
+picker.innerHTML=enVoices.map((v,i)=>{let l=v.name;if(l.length>42)l=l.substring(0,42)+'...';return`<option value="${i}">${v.localService?'[Local]':'[Online]'} ${v.lang} ${l}</option>`}).join('');
+const m=enVoices.find(v=>v.name.includes('Michelle')&&!v.localService);
+if(m){picker.value=enVoices.indexOf(m);selectedVoice=m;}
+else selectedVoice=enVoices.find(v=>v.lang==='en-US')||enVoices[0];
+}
+speechSynthesis.onvoiceschanged=loadVoices;loadVoices();
+document.getElementById('voicePicker').addEventListener('change',function(){
+const ev=speechSynthesis.getVoices().filter(v=>v.lang.startsWith('en'));
+selectedVoice=ev[parseInt(this.value)]||null;
+if(curA&&selectedVoice)doSpeak(curA.name);
+});
+
+function mkU(text){const u=new SpeechSynthesisUtterance(text);u.lang='en-US';u.rate=0.55;u.pitch=1.7;u.volume=1;if(selectedVoice)u.voice=selectedVoice;return u;}
+
+function listenName(){if(curA)doSpeak(curA.name)}
+
+function doSpeak(text){
+stopFullPlay();speechSynthesis.cancel();speaking=false;updateUI(false);
+setTimeout(()=>{speechSynthesis.resume();const u=mkU(text);u.onstart=()=>{speaking=true;updateUI(true)};u.onend=u.onerror=()=>{speaking=false;updateUI(false)};speechSynthesis.speak(u);},250);
+}
+
+// Listen All：逐句播放，每句之间停顿5秒供儿童跟读
+function listenFull(){
+if(!curA)return;stopFullPlay();speechSynthesis.cancel();speaking=false;updateUI(false);
+const texts=curA.sentences.map(s=>s.text);let idx=0;
+const cards=document.querySelectorAll('#dSentences .s-card');
+const counter=document.getElementById('readCount');
+
+function hl(){cards.forEach((c,i)=>{i===idx?c.classList.add('active-s'):c.classList.remove('active-s')});counter.textContent=`${idx+1} / ${texts.length}`;}
+function clr(){cards.forEach(c=>c.classList.remove('active-s'));counter.textContent='';}
+
+function next(){
+if(idx>=texts.length||!curA){clr();speaking=false;updateUI(false);return;}
+hl();
+setTimeout(()=>{
+speechSynthesis.resume();const u=mkU(texts[idx]);
+u.onstart=()=>{speaking=true;updateUI(true)};
+u.onend=()=>{idx++;if(idx<texts.length&&curA){speaking=false;updateUI(false);fullPlayTimer=setTimeout(next,5000);}else{clr();speaking=false;updateUI(false);}};
+u.onerror=()=>{clr();speaking=false;updateUI(false)};
+speechSynthesis.speak(u);
+},250);
+}
+next();
+}
+
+function stopFullPlay(){if(fullPlayTimer){clearTimeout(fullPlayTimer);fullPlayTimer=null;}document.querySelectorAll('#dSentences .s-card').forEach(c=>c.classList.remove('active-s'));document.getElementById('readCount').textContent='';}
+function doStop(){speechSynthesis.cancel();stopFullPlay();speaking=false;updateUI(false);}
+function updateUI(on){const b=document.getElementById('btnListen');b.classList.toggle('speaking-pulse',on);b.querySelector('span').textContent=on?'Playing...':'Listen';}
+</script>
+</body>
+</html>
